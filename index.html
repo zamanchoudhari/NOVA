@@ -1,0 +1,352 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NOVA - Interactive WebGL Fluid Mask Reveal</title>
+    <!-- Debug error interceptor overlay -->
+    <script>
+        (function() {
+            function showOverlay(title, text) {
+                let div = document.getElementById('debug-error-overlay');
+                if (!div) {
+                    div = document.createElement('div');
+                    div.id = 'debug-error-overlay';
+                    div.style.position = 'fixed';
+                    div.style.bottom = '10px';
+                    div.style.left = '10px';
+                    div.style.backgroundColor = 'rgba(255, 30, 80, 0.95)';
+                    div.style.color = 'white';
+                    div.style.padding = '20px';
+                    div.style.zIndex = '99999';
+                    div.style.fontFamily = 'monospace';
+                    div.style.fontSize = '12px';
+                    div.style.borderRadius = '10px';
+                    div.style.maxWidth = '90vw';
+                    div.style.maxHeight = '50vh';
+                    div.style.overflow = 'auto';
+                    div.style.boxShadow = '0 10px 30px rgba(0,0,0,0.5)';
+                    div.style.border = '1px solid rgba(255,255,255,0.2)';
+                    document.body.appendChild(div);
+                }
+                const errDiv = document.createElement('div');
+                errDiv.style.marginBottom = '10px';
+                errDiv.innerHTML = `<strong>${title}:</strong> <pre style="white-space:pre-wrap; margin:5px 0 0 0; font-family:monospace;"></pre>`;
+                errDiv.querySelector('pre').textContent = text;
+                div.appendChild(errDiv);
+            }
+            window.onerror = function(message, source, lineno, colno, error) {
+                const details = [message, 'At: ' + source + ':' + lineno + ':' + colno];
+                if (error && error.stack) details.push(error.stack);
+                showOverlay('JS Error', details.join('\n'));
+                return false;
+            };
+            window.onunhandledrejection = function(event) {
+                const reason = event.reason instanceof Error ? event.reason.stack || event.reason.message : String(event.reason);
+                showOverlay('Promise Rejection', reason);
+            };
+            const orgError = console.error;
+            console.error = function(...args) {
+                orgError.apply(console, args);
+                showOverlay('Console Error', args.map(a => {
+                    try {
+                        return typeof a === 'object' ? JSON.stringify(a) : String(a);
+                    } catch(e) {
+                        return String(a);
+                    }
+                }).join(' '));
+            };
+        })();
+    </script>
+    <link rel="stylesheet" href="style.css">
+    <!-- Google Fonts for secondary UI typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&family=Space+Grotesk:wght@400;500;700&display=swap" rel="stylesheet">
+</head>
+<body>
+    <video id="videoAsset" src="nova.mp4" loop muted playsinline preload="auto" autoplay></video>
+
+    <!-- Continuous Top Region (Hero + Works Intro) -->
+    <div class="hero-intro-wrapper">
+        <h1 id="novaText">
+            <span class="sr-only">NOVA</span>
+            <!--
+              Custom geometric NOVA wordmark — exact match to reference image.
+              ViewBox: 1000 x 240
+              Stroke weight: 34 (14.17% of cap-height, ~13.33% thicker than original 30)
+              N  : x 0   – 210   (w=210)
+              gap: 210 – 254  (44px)
+              O  : center (374,120) r_out=120 r_in=86  x 254–494 (w=240)
+              gap: 494 – 538  (44px)
+              V  : x 538 – 748   (w=210, apex x=643)
+              gap: 748 – 792  (44px)
+              A  : x 792 – 1000  (w=208, apex x=896)
+            -->
+            <svg viewBox="0 0 1000 240" preserveAspectRatio="xMidYMid meet" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+              <defs>
+                <!-- Feathered radial gradient for crisp 100% transparent letter eraser mask -->
+                <radialGradient id="novaEraseGrad" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#000000" stop-opacity="1" />
+                  <stop offset="70%" stop-color="#000000" stop-opacity="1" />
+                  <stop offset="100%" stop-color="#000000" stop-opacity="0" />
+                </radialGradient>
+
+                <!-- SVG Hover Mask: White background keeps letters visible; black eraser shapes make hovered areas transparent -->
+                <mask id="novaHoverMask" maskUnits="userSpaceOnUse" x="0" y="0" width="1000" height="240">
+                  <rect x="0" y="0" width="1000" height="240" fill="#ffffff" />
+                  <g id="novaMaskErasers"></g>
+                </mask>
+              </defs>
+
+              <g mask="url(#novaHoverMask)">
+                <!-- ============ N ============ -->
+                <path
+                  d="M 65,0 H 99 V 240 H 65 Z
+                     M 241,0 H 275 V 240 H 241 Z
+                     M 65,0 H 99 L 275,240 H 241 Z"
+                  fill="#000000"
+                />
+
+                <!-- ============ O ============ -->
+                <path
+                  d="M 420,0 A 120,120 0 1,0 420,240
+                     A 120,120 0 1,0 420,0 Z
+                     M 420,34 A 86,86 0 1,1 420,206
+                     A 86,86 0 1,1 420,34 Z"
+                  fill="#000000"
+                  fill-rule="evenodd"
+                />
+
+                <!-- ============ V ============ -->
+                <path
+                  d="M 532,0 H 566 L 637,162 L 708,0 H 742 L 637,240 Z"
+                  fill="#000000"
+                />
+
+                <!-- ============ A ============ -->
+                <path
+                  d="M 726,240 H 760 L 830,78 L 900,240 H 934 L 830,0 Z"
+                  fill="#000000"
+                />
+              </g>
+            </svg>
+        </h1>
+
+        <!-- Additive UI overlay layer -->
+        <div class="nova-additive-ui">
+            <div class="top-left-copy">
+                <div class="tagline-lines">
+                    <div>Not what you see.</div>
+                    <div>What you discover.</div>
+                    <div>NOVA.</div>
+                </div>
+                <a class="book-call-button" href="https://calendly.com/choudharizaman/new-meeting" aria-label="Book a call">BOOK A CALL →</a>
+            </div>
+
+            <div class="bottom-left-copy">Creative studio in India</div>
+
+            <div class="bottom-right-social">
+                <a class="social-link" href="https://www.linkedin.com/in/zaman-choudhari/" aria-label="LinkedIn">LINKEDIN</a>
+                <span class="social-separator">/</span>
+                <a class="social-link" href="https://www.instagram.com/zamanchoudhari/" aria-label="Instagram">INSTAGRAM</a>
+            </div>
+        </div>
+
+        <button class="menu-button" id="menuButton" aria-haspopup="true" aria-expanded="false" aria-controls="menuPanel">MENU</button>
+        <nav class="menu-panel" id="menuPanel" aria-label="Primary">
+            <a class="menu-panel-link" href="#works">WORKS</a>
+            <a class="menu-panel-link" href="#footer">CONTACT</a>
+        </nav>
+
+        <!-- WebGL Canvas Container spanning continuous top region -->
+        <div id="canvasContainer" class="canvas-wrap" data-works-id="works">
+            <canvas id="webglCanvas"></canvas>
+        </div>
+
+        <!-- Hero Viewport Spacer -->
+        <div class="hero-viewport-space"></div>
+
+        <!-- WORKS INTRO (Inside continuous top region) -->
+        <div class="works-intro">
+            <h2 class="works-title">
+                Most brands produce content.<br>
+                We prefer ideas.
+            </h2>
+        </div>
+    </div>
+
+    <!-- Background Fallback Layer (shows during load) -->
+    <div class="bg-gradient"></div>
+
+<!-- =========================================================
+     WORKS PROJECTS & FOOTER (Starts at picture added)
+     ========================================================= -->
+
+<section id="works" class="works-section" aria-label="Works">
+
+    <!-- =====================================================
+         PROJECT 01
+         IMAGE → RIGHT
+         ===================================================== -->
+
+    <article class="works-project works-project-right">
+
+        <div class="works-project-stage">
+
+            <div class="works-project-image">
+
+                <img
+                    src="assets/pic0.png"
+                    alt="AI Stock Analyzer"
+                >
+
+            </div>
+
+
+            <div class="works-project-description">
+
+                <span class="works-project-number">
+                    01
+                </span>
+
+                <h3>
+                    AI STOCK<br>
+                    ANALYZER
+                </h3>
+
+                <p>
+                    StockPulse AI is an AI-powered stock analysis platform that turns
+                    complex market data into simple, actionable insights.
+                </p>
+                
+                <p>
+                    With smart predictions, technical analysis, risk management, and
+                    an intelligent AI assistant, make faster, data-driven decisions.
+                </p>
+
+                   
+                <a
+                    class="works-project-link"
+                    href="https://ai-stock-analyzer-6.onrender.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    VIEW PROJECT ↗
+                </a>
+
+            </div>
+
+        </div>
+
+    </article>
+
+
+    <!-- =====================================================
+         PROJECT 02
+         IMAGE → LEFT
+         ===================================================== -->
+
+    <article class="works-project works-project-left">
+
+        <div class="works-project-stage">
+
+            <div class="works-project-image">
+
+                <img
+                    src="assets/project2.png"
+                    alt="Admin Panel"
+                >
+
+            </div>
+
+
+            <div class="works-project-description">
+
+                <span class="works-project-number">
+                    02
+                </span>
+
+                <h3>
+                    ADMIN PANEL<br>
+                    PORTFOLIO
+                </h3>
+
+                <p>
+                    A modern and responsive admin panel designed to manage website
+                    content, users, and important data through a clean dashboard.
+                </p>
+                
+                <p>
+                    It features an intuitive interface, organized navigation, and
+                    reusable components for efficient management.
+                </p>
+
+                <a
+                    class="works-project-link"
+                    href="https://admin-panel-portfolio-iecf.onrender.com/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    VIEW PROJECT ↗
+                </a>
+    
+
+            </div>
+
+        </div>
+
+    </article>
+
+
+    <footer id="footer" class="nova-footer">
+        <div class="footer-inner">
+            <div class="footer-links">
+                <div class="footer-links-left">
+                    <a class="footer-cta-btn" href="https://calendly.com/choudharizaman/new-meeting/" aria-label="Book a call">
+                        BOOK A CALL <span class="footer-btn-icon">→</span>
+                    </a>
+                    <a class="footer-cta-btn" href="mailto:choudharizaman@gmail.com" aria-label="Drop us an email">
+                        DROP US AN EMAIL <span class="footer-btn-icon">@</span>
+                    </a>
+                </div>
+                <div class="footer-links-right">
+                    <a class="footer-cta-btn" href="https://www.linkedin.com/in/zaman-choudhari/" aria-label="LinkedIn" target="_blank" rel="noopener noreferrer">
+                        LINKEDIN <span class="footer-btn-icon">↗</span>
+                    </a>
+                    <a class="footer-cta-btn" href="https://www.instagram.com/zamanchoudhari/" aria-label="Instagram" target="_blank" rel="noopener noreferrer">
+                        INSTAGRAM <span class="footer-btn-icon">↗</span>
+                    </a>
+                </div>
+            </div>
+
+            <div class="footer-logo-area">
+                <span class="footer-logo-letter" data-footer-index="0">N</span>
+                <span class="footer-logo-letter" data-footer-index="1">O</span>
+                <span class="footer-logo-letter" data-footer-index="2">V</span>
+                <span class="footer-logo-letter" data-footer-index="3">A</span>
+            </div>
+
+            <div class="footer-bottom">
+                <span>©2026 — Founded by Zaman Choudhari</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Loading Screen Overlay -->
+    <div id="loader">
+        <div class="loader-content">
+            <h1 class="logo-text">NOVA</h1>
+            <div class="spinner-container">
+                <div class="spinner"></div>
+            </div>
+            <p id="loaderStatus">Initializing WebGL Engine...</p>
+        </div>
+    </div>
+
+
+    <!-- Script Entry Points -->
+    <script src="fluid.js"></script>
+    <script src="main.js"></script>
+</body>
+</html>

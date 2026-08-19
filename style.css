@@ -1,0 +1,827 @@
+/* ==========================================================================
+   NOVA Fluid Simulation Styling
+   Theme: Sci-Fi Futuristic, Sleek Glassmorphism, Dark UI
+   ========================================================================== */
+
+:root {
+    --bg-dark: #07070a;
+    --bg-panel: rgba(13, 13, 20, 0.65);
+    --border-glass: rgba(255, 255, 255, 0.08);
+    --border-glass-hover: rgba(255, 255, 255, 0.15);
+    --text-primary: #f0f0f5;
+    --text-secondary: #9090a8;
+    --accent: #00ffcc;
+    --accent-glow: rgba(0, 255, 204, 0.25);
+    --accent-red: #ff3366;
+    --accent-grad: linear-gradient(135deg, #00ffcc 0%, #0099ff 100%);
+    --font-heading: 'Space Grotesk', sans-serif;
+    --font-body: 'Outfit', sans-serif;
+    --transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+}
+
+body, html {
+    width: 100%;
+    min-height: 100%;
+    overflow-x: hidden;
+    overflow-y: auto;
+    background-color: var(--bg-dark);
+    color: var(--text-primary);
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* Background gradient visible before load */
+.bg-gradient {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    background: radial-gradient(circle at 50% 50%, #16122e 0%, #050508 100%);
+    z-index: -2;
+}
+
+/* Continuous Top Region (Hero + Works Intro) Up To Picture Added */
+.hero-intro-wrapper {
+    position: relative;
+    width: 100%;
+    min-height: 200vh;
+    background: #FFFFFF;
+    overflow: hidden;
+}
+
+.hero-viewport-space {
+    width: 100%;
+    height: 100vh;
+    pointer-events: none;
+}
+
+/* WebGL Canvas Container — Covers entire continuous top region */
+#canvasContainer {
+    position: absolute !important;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100% !important;
+    z-index: 1;
+    overflow: hidden;
+    background: transparent;
+    pointer-events: none;
+}
+
+canvas, #webglCanvas {
+    display: block;
+    width: 100% !important;
+    height: 100% !important;
+    object-fit: cover;
+    background-color: transparent;
+    pointer-events: auto;
+}
+
+/* Loader Screen Overlay */
+#loader {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    z-index: 999;
+    background: var(--bg-dark);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    pointer-events: none;
+    transition: opacity 0.5s ease;
+}
+
+.loader-content {
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 20px;
+}
+
+.logo-text {
+    font-family: var(--font-heading);
+    font-size: 3.5rem;
+    font-weight: 900;
+    letter-spacing: 10px;
+    background: var(--accent-grad);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: none;
+}
+
+.spinner-container {
+    width: 60px;
+    height: 60px;
+    position: relative;
+}
+
+.spinner {
+    width: 100%;
+    height: 100%;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.03);
+    border-top: 3px solid var(--accent);
+    animation: none;
+    box-shadow: 0 0 15px rgba(0, 255, 204, 0.1);
+}
+
+#loader p {
+    font-size: 0.9rem;
+    color: var(--text-secondary);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+/* Keyframe Animations */
+@keyframes rotate {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(360deg); }
+}
+
+@keyframes pulse {
+    0%, 100% {
+        opacity: 0.8;
+        transform: scale(0.98);
+        filter: drop-shadow(0 0 5px rgba(0, 255, 204, 0));
+    }
+    50% {
+        opacity: 1;
+        transform: scale(1.02);
+        filter: drop-shadow(0 0 20px var(--accent-glow));
+    }
+}
+
+/* Media assets & Custom SVG NOVA Wordmark */
+#videoAsset {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    opacity: 0;
+    pointer-events: none;
+    z-index: -1;
+    object-fit: cover;
+}
+
+/*
+   #novaText — Custom SVG Geometric NOVA Wordmark
+   Effect: Letters appear physically behind a thin translucent white sheet
+   - SVG paths: pure black #000000
+   - Wrapper uses isolation so ::after overlay stacks correctly
+   - ::after pseudo-element: very thin white sheet rgba(255,255,255,0.85)
+   - At rest: letters appear as pale off-white / light gray (~#D9D9D9)
+   - WebGL fluid distorts/reveals the true black underneath
+*/
+#novaText {
+    position: absolute;
+    top: 50vh;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: clamp(320px, 72vw, 980px);
+    height: auto;
+    margin: 0;
+    padding: 0;
+    pointer-events: none;
+    z-index: 2;
+    opacity: 0;
+    /* Isolate stacking so ::after renders over the SVG, not the canvas */
+    isolation: isolate;
+}
+
+#novaText svg {
+    display: block;
+    width: 100%;
+    height: auto;
+    /* SVG vector paths remain pure black #000000 */
+    fill: #000000;
+    position: relative;
+    z-index: 1;
+}
+
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+/* Additive UI layer: top-left, bottom-left and bottom-right overlays */
+.nova-additive-ui {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 2;
+    transition: opacity 400ms ease, visibility 400ms ease;
+}
+
+.nova-additive-ui.ui-hidden {
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.menu-button {
+    position: fixed;
+    top: 34px;
+    right: 36px;
+    border: 0;
+    background: transparent;
+    color: #ffffff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.5px;
+    padding: 0;
+    pointer-events: auto;
+    cursor: pointer;
+    z-index: 12;
+}
+
+.menu-button::after {
+    content: ' ::';
+}
+
+.menu-panel {
+    position: fixed;
+    top: 62px;
+    right: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    padding: 0;
+    margin: 0;
+    background: transparent;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    pointer-events: auto;
+    opacity: 0;
+    visibility: hidden;
+    transform: translateY(-6px);
+    transition: opacity 180ms ease, transform 180ms ease, visibility 180ms ease;
+    z-index: 13;
+}
+
+.menu-panel.open {
+    display: flex;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.menu-panel a {
+    display: block;
+    color: #ffffff;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: 0.5px;
+    text-decoration: none;
+}
+
+.menu-panel a:hover {
+    opacity: 0.75;
+}
+
+.top-left-copy {
+    position: absolute;
+    top: 34px;
+    left: 36px;
+    pointer-events: auto;
+}
+
+.top-left-copy .tagline-lines {
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 32px;
+    font-weight: 700;
+    line-height: 0.95;
+    letter-spacing: -1.2px;
+    color: #ffffff;
+    text-transform: none;
+    mix-blend-mode: difference;
+}
+
+.top-left-copy .tagline-lines div {
+    margin: 0 0 2px 0;
+}
+
+.book-call-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    margin-top: 12px;
+    padding: 9px 20px;
+    background: #ffffff;
+    color: #000000;
+    border-radius: 999px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    letter-spacing: 0.08em;
+    text-decoration: none;
+    transition: background 180ms ease, color 180ms ease, transform 180ms ease;
+    mix-blend-mode: difference;
+}
+
+.book-call-button:hover {
+    transform: translateY(-1px);
+}
+
+.bottom-left-copy {
+    position: absolute;
+    left: 36px;
+    bottom: 30px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    line-height: 1;
+    letter-spacing: -0.2px;
+    color: #ffffff;
+    mix-blend-mode: difference;
+}
+
+.bottom-right-social {
+    position: absolute;
+    right: 36px;
+    bottom: 30px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.2px;
+    pointer-events: auto;
+}
+
+.bottom-right-social .social-link {
+    position: relative;
+    color: #ffffff;
+    mix-blend-mode: difference;
+    text-decoration: none;
+    transition: opacity 180ms ease, transform 180ms ease;
+}
+
+.bottom-right-social .social-link:hover {
+    opacity: 1;
+    transform: translateY(-1px);
+}
+
+.bottom-right-social .social-separator {
+    color: #ffffff;
+    mix-blend-mode: difference;
+}
+
+/* =========================================================
+   NOVA — UI MUST INVERT WITH THE WEBGL BACKGROUND
+   ========================================================= */
+
+.nova-additive-ui {
+    isolation: auto !important;
+    mix-blend-mode: difference !important;
+}
+
+.nova-additive-ui .tagline-lines,
+.nova-additive-ui .bottom-left-copy,
+.nova-additive-ui .bottom-right-social,
+.nova-additive-ui .social-link,
+.nova-additive-ui .social-separator {
+    color: #ffffff !important;
+    mix-blend-mode: normal !important;
+}
+
+.nova-additive-ui .book-call-button {
+    background: #ffffff !important;
+    color: #000000 !important;
+    mix-blend-mode: normal !important;
+}
+
+.nova-additive-ui .book-call-button:hover {
+    background: #ffffff !important;
+    color: #000000 !important;
+}
+
+/* =========================================================
+   MENU
+   ========================================================= */
+
+.menu-button {
+    color: #ffffff !important;
+    mix-blend-mode: difference !important;
+    cursor: pointer;
+    background: transparent;
+    border: none;
+    padding: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+}
+
+.menu-button::after {
+    content: ' ::';
+}
+
+.menu-panel {
+    position: fixed;
+    top: 62px;
+    right: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    background: transparent;
+    border: none;
+    border-radius: 0;
+    box-shadow: none;
+    text-align: right;
+    visibility: hidden;
+    opacity: 0;
+    transform: translateY(-6px);
+    transition: opacity 180ms ease, transform 180ms ease, visibility 180ms ease;
+}
+
+.menu-panel.open {
+    display: flex;
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(0);
+}
+
+.menu-panel a {
+    color: #ffffff !important;
+    text-decoration: none;
+    cursor: po inter;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    line-height: 1;
+    transition: opacity 0.2s ease;
+}
+
+.menu-panel a:hover {
+    opacity: 0.6;
+}
+
+
+/* =========================================================
+   WORKS INTRO — CONTINUOUS WITH HERO REGION
+   ========================================================= */
+
+.works-intro {
+    position: relative;
+    width: 100%;
+    height: 60vh;
+    padding: 20px 24px;
+    box-sizing: border-box;
+    background: transparent;
+    z-index: 2;
+}
+.menu-panel a {
+    color: #ffffff !important;
+    mix-blend-mode: difference !important;
+}
+
+.works-title {
+    position: absolute;
+    top: 50%;
+    left: 24px;
+    transform: translateY(-50%);
+    width: calc(100% - 48px);
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: clamp(2.5rem, 5vw, 6rem);
+    font-weight: 500;
+    line-height: 0.94;
+    letter-spacing: -0.075em;
+    color: #111111;
+}
+
+/* =========================================================
+   WORKS SECTION (PROJECTS START AT PICTURE ADDED)
+   ========================================================= */
+
+.works-section {
+    position: relative;
+    z-index: 3;
+    width: 100%;
+    background: #FFFFFF;
+    color: #111111;
+    overflow: hidden;
+}
+
+.works-project {
+    position: relative;
+    width: 100%;
+    height: 125vh;
+    background: #FFFFFF;
+}
+
+.works-project-stage {
+    position: sticky;
+    top: 0;
+    width: 100%;
+    height: 100vh;
+    overflow: hidden;
+}
+
+.works-project-image {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    overflow: hidden;
+    z-index: 2;
+    will-change: width, height, left, top, border-radius;
+}
+
+.works-project-image img {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: scale(1.01);
+    will-change: transform;
+}
+
+.works-project-description {
+    position: absolute;
+    top: 50%;
+    width: 42%;
+    z-index: 1;
+    opacity: 0;
+    color: #111111;
+    will-change: opacity, transform;
+}
+
+.works-project-right .works-project-description {
+    left: 48px;
+    transform: translate(-50px, -50%);
+}
+
+.works-project-left .works-project-description {
+    right: 48px;
+    transform: translate(50px, -50%);
+}
+
+.works-project-number {
+    display: block;
+    margin-bottom: 22px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0;
+}
+
+.works-project-description h3 {
+    margin: 0;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: clamp(2.5rem, 4vw, 5rem);
+    font-weight: 500;
+    line-height: 0.9;
+    letter-spacing: -0.065em;
+}
+
+.works-project-description p {
+    max-width: 390px;
+    margin: 32px 0 0;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 1.20;
+    letter-spacing: -0.02em;
+}
+
+.works-project-link {
+    display: block;
+    margin-top: 20px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.03em;
+    line-height: 1;
+    color: #111111;
+    text-decoration: none;
+    width: fit-content;
+}
+
+.works-project-link:hover {
+    opacity: 0.5;
+}
+
+/* =========================================================
+   FOOTER
+   ========================================================= */
+
+.nova-footer {
+    position: relative;
+    z-index: 15;
+    width: 100%;
+    min-height: 38vh;
+    background: #FFFFFF;
+    color: #111111;
+    border-top: 1px solid rgba(0, 0, 0, 0.12);
+}
+
+.nova-footer .footer-inner {
+    position: relative;
+    width: min(100%, 1200px);
+    min-height: 38vh;
+    margin: 0 auto;
+    padding: 70px 36px 42px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    box-sizing: border-box;
+}
+
+.nova-footer .footer-links {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 24px;
+    width: 100%;
+}
+
+.nova-footer .footer-links-left {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 12px;
+}
+
+.nova-footer .footer-links-right {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+}
+
+.nova-footer .footer-link {
+    color: #111111;
+    text-decoration: none;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 15px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    line-height: 1;
+    transition: opacity 220ms ease;
+}
+
+.nova-footer .footer-link:hover {
+    opacity: 0.68;
+}
+
+/* Pill-shaped dark CTA buttons — BOOK A CALL / DROP US AN EMAIL */
+.nova-footer .footer-cta-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 18px;
+    padding: 18px 28px;
+    background: #111111;
+    color: #ffffff;
+    border: 1.5px solid rgba(255, 255, 255, 0.18);
+    border-radius: 999px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    line-height: 1;
+    text-decoration: none;
+    text-transform: uppercase;
+    cursor: pointer;
+    transition: background 200ms ease, color 200ms ease, border-color 200ms ease;
+    white-space: nowrap;
+}
+
+.nova-footer .footer-cta-btn:hover {
+    background: #2a2a2a;
+    border-color: rgba(255, 255, 255, 0.35);
+}
+
+.nova-footer .footer-btn-icon {
+    font-size: 15px;
+    line-height: 1;
+    font-style: normal;
+}
+
+.nova-footer .footer-social-links {
+    position: absolute;
+    top: 70px;
+    right: 36px;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 18px;
+}
+
+.nova-footer .footer-social-links .footer-link {
+    display: block;
+}
+
+.nova-footer .footer-logo-area {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 0;
+    margin-top: 20px;
+}
+
+.nova-footer .footer-logo-letter {
+    display: inline-block;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: clamp(5rem, 14vw, 15rem);
+    font-weight: 900;
+    line-height: 0.78;
+    letter-spacing: -0.08em;
+    color: #111111;
+    transform: scale(1);
+    opacity: 1;
+    filter: none;
+    transform-origin: center;
+    transition: none;
+}
+
+.nova-footer .footer-logo-letter:hover {
+    animation: novaLetterZoom 900ms cubic-bezier(.2, .7, .2, 1) forwards;
+}
+
+@keyframes novaLetterZoom {
+    0% {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+        filter: none;
+    }
+    45% {
+        transform: scale(0.12) translateY(4px);
+        opacity: 0.62;
+        filter: blur(0.2px);
+    }
+    100% {
+        transform: scale(1) translateY(0);
+        opacity: 1;
+        filter: none;
+    }
+}
+
+.nova-footer .footer-bottom {
+    padding-top: 34px;
+    font-family: Arial, Helvetica, sans-serif;
+    font-size: 13px;
+    font-weight: 500;
+    letter-spacing: 0.5px;
+    color: #111111;
+}
+
+/* =========================================================
+   NOVA PAGE SCROLL STRUCTURE
+   ========================================================= */
+
+html,
+body {
+    width: 100%;
+    min-height: 100%;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto !important;
+    height: auto !important;
+}
+
+#works {
+    position: relative !important;
+    min-height: 100px !important;
+}
+
+#footer {
+    position: relative !important;
+    display: block !important;
+    min-height: 38vh !important;
+}
