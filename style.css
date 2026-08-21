@@ -90,57 +90,27 @@ canvas, #webglCanvas {
     position: fixed;
     top: 0;
     left: 0;
-    width: 100%;
-    height: 100%;
-    z-index: 999;
-    background: var(--bg-dark);
+    width: 100vw;
+    height: 100vh;
+    z-index: 999999;
+    background: #000000;
     display: flex;
     justify-content: center;
     align-items: center;
-    pointer-events: none;
-    transition: opacity 0.5s ease;
+    overflow: hidden;
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 0.8s cubic-bezier(0.25, 1, 0.5, 1);
 }
 
-.loader-content {
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 20px;
-}
-
-.logo-text {
-    font-family: var(--font-heading);
-    font-size: 3.5rem;
-    font-weight: 900;
-    letter-spacing: 10px;
-    background: var(--accent-grad);
-    -webkit-background-clip: text;
-    -webkit-text-fill-color: transparent;
-    animation: none;
-}
-
-.spinner-container {
-    width: 60px;
-    height: 60px;
-    position: relative;
-}
-
-.spinner {
+#preloaderVideo {
+    position: absolute;
+    top: 0;
+    left: 0;
     width: 100%;
     height: 100%;
-    border-radius: 50%;
-    border: 3px solid rgba(255, 255, 255, 0.03);
-    border-top: 3px solid var(--accent);
-    animation: none;
-    box-shadow: 0 0 15px rgba(0, 255, 204, 0.1);
-}
-
-#loader p {
-    font-size: 0.9rem;
-    color: var(--text-secondary);
-    letter-spacing: 1px;
-    text-transform: uppercase;
+    object-fit: cover;
+    pointer-events: none;
 }
 
 /* Keyframe Animations */

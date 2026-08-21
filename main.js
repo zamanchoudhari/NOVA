@@ -9,6 +9,7 @@ window.addEventListener('DOMContentLoaded', () => {
     const videoAsset = document.getElementById('videoAsset');
     const loader = document.getElementById('loader');
     const loaderStatus = document.getElementById('loaderStatus');
+    const preloaderVideo = document.getElementById('preloaderVideo');
 
     // 2. State Variables
     let gl = null;
@@ -16,6 +17,11 @@ window.addEventListener('DOMContentLoaded', () => {
     let imageTexture = null;
     let videoTexture = null;
     
+    // Preloader state variables
+    let isPageReady = false;
+    let isVideoFinished = false;
+    let isPreloaderHidden = false;
+
     // Touch/Mouse interaction state
     let lastMouseX = 0;
     let lastMouseY = 0;
@@ -25,6 +31,60 @@ window.addEventListener('DOMContentLoaded', () => {
     let fallbackCanvasVideo = null;
     let isVideoFallback = false;
     let fallbackVideoAngle = 0;
+
+    // Preloader Video & Page Load Synchronization
+    function checkPreloaderCompletion() {
+        if (isPageReady && isVideoFinished && !isPreloaderHidden) {
+            isPreloaderHidden = true;
+            if (loader) {
+                loader.style.opacity = '0';
+                setTimeout(() => {
+                    loader.style.display = 'none';
+                    loader.style.pointerEvents = 'none';
+                    if (preloaderVideo) {
+                        preloaderVideo.pause();
+                    }
+                }, 800);
+            }
+        }
+    }
+
+    function initPreloaderVideo() {
+        if (!preloaderVideo) {
+            isVideoFinished = true;
+            checkPreloaderCompletion();
+            return;
+        }
+
+        const onVideoEnd = () => {
+            if (!isVideoFinished) {
+                isVideoFinished = true;
+                checkPreloaderCompletion();
+            }
+        };
+
+        preloaderVideo.addEventListener('ended', onVideoEnd);
+        preloaderVideo.addEventListener('error', () => {
+            console.warn('Preloader video encountered an error, falling through.');
+            onVideoEnd();
+        });
+
+        const playPromise = preloaderVideo.play();
+        if (playPromise !== undefined) {
+            playPromise.catch(err => {
+                console.warn('Preloader video autoplay deferred or blocked:', err);
+            });
+        }
+
+        // Safety timeout in case video gets stuck or fails to fire ended
+        setTimeout(() => {
+            if (!isVideoFinished) {
+                onVideoEnd();
+            }
+        }, 12000);
+    }
+
+    initPreloaderVideo();
 
 
 
@@ -56,7 +116,9 @@ window.addEventListener('DOMContentLoaded', () => {
 
         gl = canvas.getContext('webgl2', options);
         if (!gl) {
-            loaderStatus.innerHTML = '<span style="color:#ff3366">WebGL 2 not supported by your browser or hardware.</span>';
+            if (loaderStatus) {
+                loaderStatus.innerHTML = '<span style="color:#ff3366">WebGL 2 not supported by your browser or hardware.</span>';
+            }
             return false;
         }
 
@@ -230,21 +292,17 @@ window.addEventListener('DOMContentLoaded', () => {
 
     // 6. Media Loader Coordination
     function loadAssets() {
-        loaderStatus.textContent = 'Initializing NOVA visual wordmark engine...';
+        if (loaderStatus) {
+            loaderStatus.textContent = 'Initializing NOVA visual wordmark engine...';
+        }
         
         let videoLoaded = false;
 
         function checkLoadComplete() {
-            if (videoLoaded) {
+            if (videoLoaded && !isPageReady) {
                 // Compile WebGL Textures
                 setupImageTexture();
                 setupVideoTexture();
-                
-                // Hide loader
-                loader.style.opacity = 0;
-                setTimeout(() => {
-                    loader.style.display = 'none';
-                }, 500);
 
                 // Start video playback if available
                 if (!isVideoFallback) {
@@ -255,6 +313,10 @@ window.addEventListener('DOMContentLoaded', () => {
                 
                 // Launch Animation loop
                 requestAnimationFrame(tick);
+
+                // Mark page / WebGL engine ready
+                isPageReady = true;
+                checkPreloaderCompletion();
             }
         }
 
